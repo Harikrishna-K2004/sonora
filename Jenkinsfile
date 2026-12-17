@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -7,7 +8,8 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME = 'sonora'
+        IMAGE_NAME = 'ghcr.io/harikrishna-k2004/sonora'
+        REGISTRY = 'ghcr.io'
     }
 
     stages {
@@ -32,11 +34,40 @@ pipeline {
                 sh 'docker image inspect ${IMAGE_NAME}:latest'
             }
         }
+
+        stage('Login to GHCR') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'ghcr-token',
+                    usernameVariable: 'GHCR_USERNAME',
+                    passwordVariable: 'GHCR_TOKEN'
+                )]) {
+                    sh '''
+                        set +x
+                        echo "$GHCR_TOKEN" | docker login ${REGISTRY} \
+                          -u "$GHCR_USERNAME" --password-stdin
+                    '''
+                }
+            }
+        }
+
+        stage('Push to GHCR') {
+            steps {
+                sh '''
+                    docker push ${IMAGE_NAME}:${BUILD_NUMBER}
+                    docker push ${IMAGE_NAME}:latest
+                '''
+            }
+        }
     }
 
     post {
+        always {
+            sh 'docker logout ghcr.io || true'
+        }
+
         success {
-            echo 'Sonora Docker image built successfully!'
+            echo 'Sonora image successfully built and pushed to GHCR!'
         }
 
         failure {
