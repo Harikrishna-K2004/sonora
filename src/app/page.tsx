@@ -222,7 +222,7 @@ export default function HomePage() {
 
           <div className="profile">
             <div className="avatar">S</div>
-            <span>Music Lover</span>
+            <span>Symphony</span>
           </div>
         </header>
 
